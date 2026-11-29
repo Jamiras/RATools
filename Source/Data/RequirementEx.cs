@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Text;
 
@@ -194,6 +195,190 @@ namespace RATools.Data
                 return !ReferenceEquals(right, null);
 
             return !left.Equals(right);
+        }
+
+        [DebuggerDisplay("{Similarity}%: {Left} | {Right}")]
+        public class Diff
+        {
+            public Diff(RequirementEx left, RequirementEx right)
+                : this(left != null ? left.Requirements : null, right != null ? right.Requirements : null)
+            {
+                Left = left;
+                Right = right;
+            }
+
+            protected Diff(IEnumerable<Requirement> leftRequirements, IEnumerable<Requirement> rightRequirements)
+            {
+                if (rightRequirements == null || !rightRequirements.Any())
+                {
+                    _requirements = new Requirement.Diff[leftRequirements.Count()];
+
+                    int i = 0;
+                    foreach (var requirement in leftRequirements)
+                        _requirements[i++] = new Requirement.Diff(requirement, null, 0.0f);
+
+                    Similarity = 0.0f;
+                }
+                else if (leftRequirements == null || !leftRequirements.Any())
+                {
+                    _requirements = new Requirement.Diff[rightRequirements.Count()];
+
+                    int i = 0;
+                    foreach (var requirement in rightRequirements)
+                        _requirements[i++] = new Requirement.Diff(requirement, null, 0.0f);
+
+                    Similarity = 0.0f;
+                }
+                else
+                {
+                    _requirements = BuildRequirements(leftRequirements, rightRequirements);
+
+                    if (_requirements.Length == 1)
+                        Similarity = _requirements[0].Similarity;
+                    else
+                        Similarity = _requirements.Average(r => r.Similarity);
+                }
+            }
+
+            public RequirementEx Left { get; private set; }
+            public RequirementEx Right { get; private set; }
+            public float Similarity { get; private set; }
+
+            public IEnumerable<Requirement.Diff> Requirements { get { return _requirements; } }
+            private readonly Requirement.Diff[] _requirements;
+
+            private static Requirement.Diff[] BuildRequirements(IEnumerable<Requirement> leftRequirements, IEnumerable<Requirement> rightRequirements)
+            {
+                if (leftRequirements.Count() == 1 && rightRequirements.Count() == 1)
+                    return new[] { new Requirement.Diff(leftRequirements.First(), rightRequirements.First()) };
+
+                var requirementDiffs = new List<Requirement.Diff>();
+                var unmatchedDiffs = new Dictionary<Requirement, List<Requirement.Diff>>();
+
+                var remaining = new List<Requirement>(rightRequirements);
+                foreach (var requirement in leftRequirements)
+                {
+                    var scores = new List<Requirement.Diff>();
+
+                    foreach (var scan in remaining)
+                    {
+                        var diff = new Requirement.Diff(requirement, scan);
+                        scores.Add(diff);
+
+                        if (diff.Similarity == 100.0f)
+                            break;
+                    }
+
+                    var last = scores.Last();
+                    if (last.Similarity == 100.0f)
+                    {
+                        requirementDiffs.Add(last);
+
+                        remaining.Remove(last.Right);
+                        if (remaining.Count == 0)
+                            break;
+                    }
+                    else
+                    {
+                        scores.Sort((a, b) => a.Similarity.CompareTo(b.Similarity));
+                        unmatchedDiffs[requirement] = scores;
+                    }
+                }
+
+                while (unmatchedDiffs.Count > 0)
+                {
+                    var bestScore = 0.0f;
+                    Requirement bestRequirement = null;
+
+                    foreach (var kvp in unmatchedDiffs)
+                    {
+                        if (kvp.Value.Count == 0)
+                        {
+                            requirementDiffs.Add(new Requirement.Diff(kvp.Key, null, 0.0f));
+                            unmatchedDiffs.Remove(kvp.Key);
+                            bestRequirement = null;
+                            break;
+                        }
+
+                        var score = kvp.Value.Last().Similarity;
+                        if (score > bestScore)
+                        {
+                            bestScore = score;
+                            bestRequirement = kvp.Key;
+                        }
+                    }
+
+                    if (bestRequirement != null)
+                    {
+                        var matchedRequirement = unmatchedDiffs[bestRequirement].Last();
+                        requirementDiffs.Add(matchedRequirement);
+                        remaining.Remove(matchedRequirement.Right);
+                        unmatchedDiffs.Remove(bestRequirement);
+
+                        foreach (var kvp in unmatchedDiffs)
+                            kvp.Value.RemoveAll(s => ReferenceEquals(s.Right, matchedRequirement.Right));
+                    }
+                }
+
+                // leftRequirements has the left items
+                var result = new List<Requirement.Diff>();
+
+                foreach (var leftRequirement in leftRequirements)
+                {
+                    var diff = requirementDiffs.First(r => ReferenceEquals(r.Left, leftRequirement));
+                    result.AddRange(diff);
+                }
+
+                // If there's any items in right that no longer exist in left, try to place them next
+                // to something that is still there.
+                foreach (var rightRequirement in remaining)
+                {
+                    int insertAt = result.Count;
+                    var iter = rightRequirements.GetEnumerator();
+                    Requirement last = null;
+                    while (iter.MoveNext())
+                    {
+                        if (ReferenceEquals(iter.Current, rightRequirement))
+                        {
+                            if (last != null)
+                            {
+                                for (int i = 0; i < result.Count; i++)
+                                {
+                                    if (ReferenceEquals(result[i].Right, last))
+                                    {
+                                        insertAt = i + 1;
+                                        break;
+                                    }
+                                }
+
+                                // If an item was added in the removed item slot, shift the removed item after the added item.
+                                while (insertAt < result.Count && result[insertAt].Right == null)
+                                    ++insertAt;
+                            }
+                            else if (iter.MoveNext())
+                            {
+                                var next = iter.Current;
+                                for (int i = 0; i < result.Count; i++)
+                                {
+                                    if (ReferenceEquals(result[i].Right, next))
+                                    {
+                                        insertAt = i;
+                                        break;
+                                    }
+                                }
+                            }
+
+                            break;
+                        }
+
+                        last = iter.Current;
+                    }
+
+                    result.Insert(insertAt, new Requirement.Diff(null, rightRequirement, 0.0f));
+                }
+
+                return result.ToArray();
+            }
         }
 
         /// <summary>

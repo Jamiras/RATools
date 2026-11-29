@@ -549,6 +549,37 @@ namespace RATools.Data
         }
 
         /// <summary>
+        /// Determines (on a scale from 0 to 100) how similar this field is to another field.
+        /// </summary>
+        public readonly float GetSimilarity(Field that)
+        {
+            switch (Type)
+            {
+                case FieldType.Recall: // Recall uses the value field to indicate which Remember is being recalled
+                    return (that.Type == Type && that.Value == Value) ? 100.0f : 0.0f;
+
+                case FieldType.Value:
+                    if (that.Type == FieldType.Value)
+                        return that.Value == Value ? 100.0f : 0.0f;
+                    if (that.Type == FieldType.Float)
+                        return that.Float == Value ? 90.0f : 0.0f;
+                    return 0.0f;
+
+                case FieldType.Float:
+                    if (that.Type == FieldType.Float)
+                        return that.Float == Float ? 90.0f : 0.0f;
+                    if (that.Type == FieldType.Value)
+                        return that.Value == Float ? 100.0f : 0.0f;
+                    return 0.0f;
+
+                default:
+                    return ((Value == that.Value) ? 65.0f : 0.0f) +
+                           ((Size == that.Size) ? 15.0f : 0.0f) +
+                           ((Type == that.Type) ? 20.0f : 0.0f);
+            }
+        }
+
+        /// <summary>
         /// Determines whether the specified <see cref="System.Object" />, is equal to this instance.
         /// </summary>
         /// <param name="obj">The <see cref="System.Object" /> to compare with this instance.</param>
@@ -577,7 +608,7 @@ namespace RATools.Data
                 case FieldType.Float:
                     return (that.Float == Float);
 
-                case FieldType.Recall: // Recall uses the Value field to indicates which Remember is being recalled
+                case FieldType.Recall: // Recall uses the Value field to indicate which Remember is being recalled
                     return (that.Value == Value);
 
                 default:

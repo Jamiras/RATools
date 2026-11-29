@@ -1,5 +1,6 @@
 ﻿using Jamiras.Components;
 using System;
+using System.Diagnostics;
 using System.Text;
 
 namespace RATools.Data
@@ -436,6 +437,60 @@ namespace RATools.Data
         public Requirement Clone()
         {
             return (Requirement)MemberwiseClone();
+        }
+
+        /// <summary>
+        /// Determines (on a scale from 0 to 100) how similar this requirement is to another requirement.
+        /// </summary>
+        public float GetSimilarity(Requirement that)
+        {
+            // 60% from Left
+            float score = Left.GetSimilarity(that.Left) * 0.60f;
+
+            // 25% from right
+            // 10% from operator
+            if (Operator == RequirementOperator.None)
+            {
+                if (that.Operator == RequirementOperator.None)
+                    score += 35.0f;
+            }
+            else if (that.Operator != RequirementOperator.None)
+            {
+                if (Operator == that.Operator)
+                    score += 10.0f;
+                score += Right.GetSimilarity(that.Right) / 4;
+            }
+
+            // 5% from hit target
+            if (HitCount == that.HitCount)
+                score += 5.0f;
+
+            // 20% penalty if type doesn't match
+            if (Type != that.Type)
+                score -= 20.0f;
+
+            // Make sure we don't return a negative score
+            return Math.Max(0.0f, score);
+        }
+
+        [DebuggerDisplay("{Similarity}%: {Left} | {Right}")]
+        public struct Diff
+        {
+            public Diff(Requirement left, Requirement right)
+                : this(left, right, left.GetSimilarity(right))
+            {
+            }
+
+            public Diff(Requirement left, Requirement right, float similarity)
+            {
+                Left = left;
+                Right = right;
+                Similarity = similarity;
+            }
+
+            public Requirement Left { get; private set; }
+            public Requirement Right { get; private set; }
+            public float Similarity { get; private set; }
         }
 
         /// <summary>
