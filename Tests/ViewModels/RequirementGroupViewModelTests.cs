@@ -60,7 +60,8 @@ namespace RATools.Tests.ViewModels
             builder.ParseRequirements(Tokenizer.CreateTokenizer(rightSerialized));
             var rightRequirements = builder.ToAchievement().CoreRequirements;
 
-            var vmRequirementGroup = new RequirementGroupViewModel("Group", leftRequirements, rightRequirements, NumberFormat.Decimal, notes);
+            var diff = new RequirementGroup.Diff(RequirementEx.Combine(leftRequirements), RequirementEx.Combine(rightRequirements));
+            var vmRequirementGroup = new RequirementGroupViewModel("Group", diff.Requirements, NumberFormat.Decimal, notes);
 
             var strBuilder = new StringBuilder();
             foreach (var vmRequirement in vmRequirementGroup.Requirements)
@@ -90,7 +91,8 @@ namespace RATools.Tests.ViewModels
             builder.ParseRequirements(Tokenizer.CreateTokenizer(serialized));
             var leftRequirements = builder.ToAchievement().CoreRequirements;
 
-            var vmRequirementGroup = new RequirementGroupViewModel("Group", leftRequirements, new Requirement[0], NumberFormat.Decimal, notes);
+            var diff = new RequirementGroup.Diff(RequirementEx.Combine(leftRequirements), null);
+            var vmRequirementGroup = new RequirementGroupViewModel("Group", diff.Requirements, NumberFormat.Decimal, notes);
 
             var strBuilder = new StringBuilder();
             foreach (var vmRequirement in vmRequirementGroup.Requirements)
