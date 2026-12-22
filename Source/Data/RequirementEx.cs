@@ -168,8 +168,30 @@ namespace RATools.Data
 
             for (int i = 0; i < Requirements.Count; i++)
             {
-                if (that.Requirements[i] != Requirements[i])
-                    return false;
+                var requirement = Requirements[i];
+                var thatRequirement = that.Requirements[i];
+                if (thatRequirement != requirement)
+                {
+                    // If {recall} fields are present, normalize them. For purposes of testing requirement
+                    // clause equality, only validate that both use {recall}, not what each is pointing at.
+                    if (requirement.Left.Type != FieldType.Recall && requirement.Right.Type != FieldType.Recall)
+                        return false;
+
+                    requirement = requirement.Clone();
+                    if (requirement.Left.Type == FieldType.Recall)
+                        requirement.Left = new Field { Type = FieldType.Recall, Size = FieldSize.DWord, Value = 0 };
+                    if (requirement.Right.Type == FieldType.Recall)
+                        requirement.Right = new Field { Type = FieldType.Recall, Size = FieldSize.DWord, Value = 0 };
+
+                    thatRequirement = thatRequirement.Clone();
+                    if (thatRequirement.Left.Type == FieldType.Recall)
+                        thatRequirement.Left = new Field { Type = FieldType.Recall, Size = FieldSize.DWord, Value = 0 };
+                    if (thatRequirement.Right.Type == FieldType.Recall)
+                        thatRequirement.Right = new Field { Type = FieldType.Recall, Size = FieldSize.DWord, Value = 0 };
+
+                    if (thatRequirement != requirement)
+                        return false;
+                }
             }
 
             return true;
