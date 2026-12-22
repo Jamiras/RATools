@@ -136,6 +136,8 @@ namespace RATools.Data
         public static Trigger Deserialize(Tokenizer tokenizer)
         {
             var trigger = new Trigger();
+            if (tokenizer.NextChar == '\0')
+                return trigger;
 
             var isCore = true;
             var current = new List<Requirement>();
@@ -172,8 +174,15 @@ namespace RATools.Data
             } while (true);
 
             // end of achievement, finalize
+            trigger.Core.UpdateRememberReferences();
+
             if (alts.Count != 0)
+            {
+                foreach (var alt in alts)
+                    alt.UpdateRememberReferences();
+
                 trigger.Alts = alts.ToArray();
+            }
 
             return trigger;
         }

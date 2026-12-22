@@ -129,27 +129,44 @@ namespace RATools.Data
             return null;
         }
 
-        public bool LeftEquals(RequirementEx that)
+        /// <summary>
+        /// Determines whether the specified object is semantially the same as another object.
+        /// </summary>
+        /// <remarks>
+        /// Same as <see cref="Equals"/>, but ignores if two requirements have {recall}s pointing at different indices.
+        /// </remarks>
+        public bool SemanticallyEquals(RequirementEx that)
         {
-            if (Requirements.Count != that.Requirements.Count)
+            if (ReferenceEquals(that, null))
                 return false;
 
-            for (int i = 0; i < Requirements.Count; ++i)
+            if (that.Requirements.Count != Requirements.Count)
+                return false;
+
+            for (int i = 0; i < Requirements.Count; i++)
             {
-                var left = Requirements[i];
-                var right = that.Requirements[i];
-                if (left.Type != right.Type)
-                    return false;
-
-                if (left.Left != right.Left)
-                    return false;
-
-                if (i < Requirements.Count - 1 && left.IsCombining)
+                var requirement = Requirements[i];
+                var thatRequirement = that.Requirements[i];
+                if (thatRequirement != requirement)
                 {
-                    if (left.Operator != right.Operator)
+                    // If {recall} fields are present, normalize them. For purposes of testing requirement
+                    // clause equality, only validate that both use {recall}, not what each is pointing at.
+                    if (requirement.Left.Type != FieldType.Recall && requirement.Right.Type != FieldType.Recall)
                         return false;
 
-                    if (left.Right != right.Right)
+                    requirement = requirement.Clone();
+                    if (requirement.Left.Type == FieldType.Recall)
+                        requirement.Left = new Field { Type = FieldType.Recall, Size = FieldSize.DWord, Value = 0 };
+                    if (requirement.Right.Type == FieldType.Recall)
+                        requirement.Right = new Field { Type = FieldType.Recall, Size = FieldSize.DWord, Value = 0 };
+
+                    thatRequirement = thatRequirement.Clone();
+                    if (thatRequirement.Left.Type == FieldType.Recall)
+                        thatRequirement.Left = new Field { Type = FieldType.Recall, Size = FieldSize.DWord, Value = 0 };
+                    if (thatRequirement.Right.Type == FieldType.Recall)
+                        thatRequirement.Right = new Field { Type = FieldType.Recall, Size = FieldSize.DWord, Value = 0 };
+
+                    if (thatRequirement != requirement)
                         return false;
                 }
             }

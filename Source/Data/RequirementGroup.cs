@@ -136,5 +136,44 @@ namespace RATools.Data
 
             return maximumAddress;
         }
+
+        public void UpdateRememberReferences()
+        {
+            if (Requirements.Any(r => r.Type == RequirementType.Remember))
+            {
+                uint rememberedIndex = 0;
+
+                var requirementExs = RequirementEx.Combine(Requirements);
+                UpdateRememberReferences(requirementExs, ref rememberedIndex, r => r.Type == RequirementType.PauseIf);
+                UpdateRememberReferences(requirementExs, ref rememberedIndex, r => r.Type != RequirementType.PauseIf);
+            }
+        }
+
+        private static void UpdateRememberReferences(IEnumerable<RequirementEx> requirementExs, ref uint rememberedIndex, Predicate<RequirementEx> check)
+        {
+            uint requirementIndex = 1;
+            foreach (var requirementEx in requirementExs)
+            {
+                if (!check(requirementEx))
+                {
+                    requirementIndex += (uint)requirementEx.Requirements.Count;
+                    continue;
+                }
+
+                foreach (var requirement in requirementEx.Requirements)
+                {
+                    if (requirement.Left.Type == FieldType.Recall)
+                        requirement.Left = new Field { Type = FieldType.Recall, Size = FieldSize.DWord, Value = rememberedIndex };
+                    if (requirement.Right.Type == FieldType.Recall)
+                        requirement.Right = new Field { Type = FieldType.Recall, Size = FieldSize.DWord, Value = rememberedIndex };
+
+                    if (requirement.Type == RequirementType.Remember)
+                        rememberedIndex = requirementIndex;
+
+                    ++requirementIndex;
+                }
+            }
+
+        }
     }
 }
