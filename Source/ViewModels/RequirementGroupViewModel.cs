@@ -340,7 +340,7 @@ namespace RATools.ViewModels
                 bool matched = false;
                 for (int i = 0; i < unmatchedCompareRequirementExs.Count; i++)
                 {
-                    if (unmatchedCompareRequirementExs[i] == requirementEx)
+                    if (unmatchedCompareRequirementExs[i].SemanticallyEquals(requirementEx))
                     {
                         matches[requirementEx] = unmatchedCompareRequirementExs[i];
                         unmatchedCompareRequirementExs.RemoveAt(i);

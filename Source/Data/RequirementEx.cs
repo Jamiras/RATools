@@ -129,37 +129,14 @@ namespace RATools.Data
             return null;
         }
 
-        public bool LeftEquals(RequirementEx that)
+        /// <summary>
+        /// Determines whether the specified object is semantially the same as another object.
+        /// </summary>
+        /// <remarks>
+        /// Same as <see cref="Equals"/>, but ignores if two requirements have {recall}s pointing at different indices.
+        /// </remarks>
+        public bool SemanticallyEquals(RequirementEx that)
         {
-            if (Requirements.Count != that.Requirements.Count)
-                return false;
-
-            for (int i = 0; i < Requirements.Count; ++i)
-            {
-                var left = Requirements[i];
-                var right = that.Requirements[i];
-                if (left.Type != right.Type)
-                    return false;
-
-                if (left.Left != right.Left)
-                    return false;
-
-                if (i < Requirements.Count - 1 && left.IsCombining)
-                {
-                    if (left.Operator != right.Operator)
-                        return false;
-
-                    if (left.Right != right.Right)
-                        return false;
-                }
-            }
-
-            return true;
-        }
-
-        public override bool Equals(object obj)
-        {
-            var that = obj as RequirementEx;
             if (ReferenceEquals(that, null))
                 return false;
 
@@ -192,6 +169,24 @@ namespace RATools.Data
                     if (thatRequirement != requirement)
                         return false;
                 }
+            }
+
+            return true;
+        }
+
+        public override bool Equals(object obj)
+        {
+            var that = obj as RequirementEx;
+            if (ReferenceEquals(that, null))
+                return false;
+
+            if (that.Requirements.Count != Requirements.Count)
+                return false;
+
+            for (int i = 0; i < Requirements.Count; i++)
+            {
+                if (that.Requirements[i] != Requirements[i])
+                    return false;
             }
 
             return true;
