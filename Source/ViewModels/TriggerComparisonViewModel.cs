@@ -170,8 +170,8 @@ namespace RATools.ViewModels
                     if (diff != null)
                     {
                         groups.Add(new RequirementGroupViewModel(triggerGroup.Label,
-                            diff.Left.Requirements.Select(r => r.Definition),
-                            diff.Right.Requirements.Select(r => r.Definition),
+                            diff.Left?.Requirements.Select(r => r.Definition) ?? Enumerable.Empty<string>(),
+                            diff.Right?.Requirements.Select(r => r.Definition) ?? Enumerable.Empty<string>(),
                             numberFormat, notes));
                     }
                     else
