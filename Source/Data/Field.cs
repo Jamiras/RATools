@@ -555,8 +555,13 @@ namespace RATools.Data
         {
             switch (Type)
             {
-                case FieldType.Recall: // Recall uses the value field to indicate which Remember is being recalled
-                    return (that.Type == Type && that.Value == Value) ? 100.0f : 0.0f;
+                case FieldType.Recall:
+                    if (that.Type != FieldType.Recall)
+                        return 0.0f;
+
+                    // Recall uses the value field to indicate which Remember is being recalled.
+                    // TODO: this should find the actual Remember'ed statement and check that for equality as indices may change
+                    return (that.Value == Value) ? 100.0f : 50.0f;
 
                 case FieldType.Value:
                     if (that.Type == FieldType.Value)
@@ -567,9 +572,9 @@ namespace RATools.Data
 
                 case FieldType.Float:
                     if (that.Type == FieldType.Float)
-                        return that.Float == Float ? 90.0f : 0.0f;
+                        return that.Float == Float ? 100.0f : 0.0f;
                     if (that.Type == FieldType.Value)
-                        return that.Value == Float ? 100.0f : 0.0f;
+                        return that.Value == Float ? 90.0f : 0.0f;
                     return 0.0f;
 
                 default:

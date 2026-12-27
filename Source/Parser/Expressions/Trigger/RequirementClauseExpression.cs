@@ -1996,10 +1996,17 @@ namespace RATools.Parser.Expressions.Trigger
                 if (error != null)
                     return error;
 
+                uint offset = (uint)context.Trigger.Count;
                 foreach (var requirement in requirements)
                 {
                     if (requirement.Type == RequirementType.OrNext)
                         requirement.DisabledOptimizations |= Requirement.Optimizations.ConvertOrNextToAlt;
+
+                    if (requirement.Left.Type == FieldType.Recall)
+                        requirement.Left = new Field { Type = FieldType.Recall, Size = FieldSize.DWord, Value = requirement.Left.Value + offset };
+                    if (requirement.Right.Type == FieldType.Recall)
+                        requirement.Right = new Field { Type = FieldType.Recall, Size = FieldSize.DWord, Value = requirement.Right.Value + offset };
+
                     context.Trigger.Add(requirement);
                 }
 

@@ -43,6 +43,8 @@ namespace RATools.Tests.ViewModels
             "byte(0x001234) * 100 + |byte(0x001234) * 100 + \n100 * 1 + |\nmeasured(1 == 333)|measured(101 == 333)")]
         [TestCase("A:0xH1234*100_M:101=333", "A:0xH1234*100_A:100*1_M:1=333", // A*100+101=333 => A*100+100+1=333
             "byte(0x001234) * 100 + |byte(0x001234) * 100 + \n|100 * 1 + \nmeasured(101 == 333)|measured(1 == 333)")]
+        [TestCase("0xH1234=1_K:0xH2345_{recall}=3", "K:0xH2345_{recall}=3",
+            "byte(0x001234) == 1|\nRemember byte(0x002345)|Remember byte(0x002345)\n{recall} == 3|{recall} == 3")]
         public void TestDiff(string leftSerialized, string rightSerialized, string expected)
         {
             var mockSettings = new Mock<ISettings>();
