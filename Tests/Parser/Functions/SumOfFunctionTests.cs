@@ -1,8 +1,8 @@
 ﻿using Jamiras.Components;
 using NUnit.Framework;
 using RATools.Parser.Functions;
-using RATools.Parser.Tests.Expressions;
 using System.Linq;
+using System.Text;
 
 namespace RATools.Parser.Tests.Functions
 {
@@ -93,6 +93,20 @@ namespace RATools.Parser.Tests.Functions
         {
             Assert.That(Evaluate("sum_of([1, 2, 3], (a) { return b })"),
                 Is.EqualTo("Unknown variable: b"));
+        }
+
+        [Test]
+        public void TestExceeds256Bits()
+        {
+            var builder = new StringBuilder();
+            builder.Append('(');
+            for (int i = 1; i <= 300; ++i)
+                builder.AppendFormat("bitcount(0x{0:X6}) + ", i);
+            builder.Length -= 3;
+            builder.Append(") == 272");
+
+            Assert.That(Evaluate("sum_of(range(1,300), a => bitcount(a)) == 272"),
+                Is.EqualTo(builder.ToString()));
         }
     }
 }
